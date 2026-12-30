@@ -19,6 +19,11 @@
       }
     }
 
+    setMode(mode) {
+      this.mode = mode === "zero" ? "zero" : "high";
+      this.label = this.mode === "zero" ? "ZERO FRICTION" : "HIGH FRICTION";
+    }
+
     containsPoint(px, py) {
       if (!Number.isFinite(px) || !Number.isFinite(py)) return false;
       const dx = px - this.x;
@@ -495,6 +500,11 @@
       this.height = height;
       this.label = label;
       this.mode = mode;
+    }
+
+    setMode(mode) {
+      this.mode = mode === "zero" ? "zero" : "high";
+      this.label = this.mode === "zero" ? "ZERO FRICTION" : "HIGH FRICTION";
     }
 
     containsPoint(px, py) {

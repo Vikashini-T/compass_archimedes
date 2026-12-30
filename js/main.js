@@ -50,17 +50,39 @@
         ],
         parcels: [],
         spawnTimer: 0,
+        frictionTimer: 0,
+        frictionInterval: 8,
+        leftIsZero: true,
       }
     : null;
+
+  function applyFrictionState() {
+    if (!entities) return;
+    const leftMode = entities.leftIsZero ? "zero" : "high";
+    const rightMode = entities.leftIsZero ? "high" : "zero";
+
+    entities.frictionZones[0]?.setMode(leftMode);
+    entities.frictionZones[1]?.setMode(rightMode);
+
+    if (entities.rigs[0] && entities.pumps[0]) {
+      entities.rigs[0].zeroFriction = leftMode === "zero";
+      entities.rigs[0].highFriction = leftMode === "high";
+      entities.pumps[0].zeroFriction = leftMode === "zero";
+      entities.pumps[0].highFriction = leftMode === "high";
+    }
+    if (entities.rigs[1] && entities.pumps[1]) {
+      entities.rigs[1].zeroFriction = rightMode === "zero";
+      entities.rigs[1].highFriction = rightMode === "high";
+      entities.pumps[1].zeroFriction = rightMode === "zero";
+      entities.pumps[1].highFriction = rightMode === "high";
+    }
+  }
 
   if (entities && entities.rigs.length >= 2) {
     entities.rigs[0].selected = true;
     entities.rigs[0].connectPump(entities.pumps[0]);
-    entities.rigs[0].zeroFriction = true;
-    entities.pumps[0].zeroFriction = true;
     entities.rigs[1].connectPump(entities.pumps[1]);
-    entities.rigs[1].highFriction = true;
-    entities.pumps[1].highFriction = true;
+    applyFrictionState();
   }
 
   let isDraggingRig = false;
@@ -194,8 +216,15 @@
       entities.rigs.forEach((rig) => rig.update(dt));
       entities.cisterns.forEach((c) => c.update(dt));
 
-      // Spawn water parcels periodically when playing
+      // Spawn water parcels & alternate friction rooms when playing
       if (gameState === "playing") {
+        entities.frictionTimer += dt;
+        if (entities.frictionTimer >= entities.frictionInterval) {
+          entities.frictionTimer = 0;
+          entities.leftIsZero = !entities.leftIsZero;
+          applyFrictionState();
+        }
+
         entities.spawnTimer += dt;
         if (entities.spawnTimer >= 1.5 && entities.parcels.length < 12) {
           entities.spawnTimer = 0;
@@ -250,6 +279,13 @@
           : `Chart ${currentLevel} — Fill both cisterns (${LEVEL_TARGETS[currentLevel] || 4} each)`
         : "Cartographer's Hydrostatic Sea-Chart";
     ctx.fillText(subtitle, LOGICAL_WIDTH / 2, 82);
+
+    if (gameState === "playing" && entities) {
+      const remaining = Math.max(0, entities.frictionInterval - entities.frictionTimer).toFixed(1);
+      ctx.fillStyle = "#f0cf7b";
+      ctx.font = "bold 11px Georgia, serif";
+      ctx.fillText(`Friction Shift: ${remaining}s`, LOGICAL_WIDTH / 2, 102);
+    }
     ctx.restore();
   }
 

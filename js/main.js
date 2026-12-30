@@ -44,6 +44,9 @@
           new window.GameEntities.UpperCistern(160, 84, 130, 54, 4),
           new window.GameEntities.UpperCistern(670, 84, 130, 54, 4),
         ],
+        frictionZones: [
+          new window.GameEntities.FrictionZone(560, 210, 200, 135, "HIGH FRICTION"),
+        ],
         parcels: [],
         spawnTimer: 0,
       }
@@ -53,6 +56,8 @@
     entities.rigs[0].selected = true;
     entities.rigs[0].connectPump(entities.pumps[0]);
     entities.rigs[1].connectPump(entities.pumps[1]);
+    entities.rigs[1].highFriction = true;
+    entities.pumps[1].highFriction = true;
   }
 
   let isDraggingRig = false;
@@ -203,7 +208,7 @@
       });
 
       entities.parcels.forEach((parcel) =>
-        parcel.update(dt, entities.platforms, entities.cisterns)
+        parcel.update(dt, entities.platforms, entities.cisterns, entities.frictionZones)
       );
       entities.parcels = entities.parcels.filter((p) => !p.expired);
     }
@@ -217,6 +222,7 @@
     }
 
     if (entities) {
+      entities.frictionZones.forEach((z) => z.draw(ctx));
       entities.cisterns.forEach((c) => c.draw(ctx));
       entities.pumps.forEach((pump) => pump.draw(ctx));
       entities.parcels.forEach((parcel) => parcel.draw(ctx));

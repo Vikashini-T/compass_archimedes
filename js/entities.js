@@ -48,7 +48,8 @@
       if (Math.abs(diff) > 0.002) {
         this.rotationFeedback = Math.max(this.rotationFeedback, 0.75);
       }
-      this.angle += diff * Math.min(1, dt * 10);
+      const interpSpeed = this.highFriction ? 4 : 10;
+      this.angle += diff * Math.min(1, dt * interpSpeed);
       this.rotationFeedback = Math.max(0, this.rotationFeedback - dt * 2.4);
 
       // Drive connected screw-pumps based on needle orientation
@@ -217,7 +218,7 @@
 
         // If parcel is within the pump's intake/tube corridor, carry it upward
         if (proj >= -18 && proj <= len + 8 && perp <= 26) {
-          const speed = 75;
+          const speed = this.highFriction ? 38 : 75;
           parcel.x += ux * speed * dt;
           parcel.y += uy * speed * dt;
           parcel.inPump = true;
@@ -227,7 +228,8 @@
 
     update(dt) {
       if (this.active) {
-        this.phase += dt * 6 * this.direction;
+        const rate = this.highFriction ? 3.2 : 6;
+        this.phase += dt * rate * this.direction;
       }
     }
 
@@ -306,13 +308,16 @@
       this.age = 0;
     }
 
-    update(dt, platforms = [], cisterns = []) {
+    update(dt, platforms = [], cisterns = [], frictionZones = []) {
       this.age += dt;
+      const inFriction = frictionZones.some((z) => z.containsPoint(this.x, this.y));
+      const damp = inFriction ? 0.45 : 1;
+
       if (!this.inPump) {
         // Gravity when not inside a screw-pump
-        this.vy = Math.min(this.vy + 140 * dt, 160);
-        this.x += this.vx * dt;
-        this.y += this.vy * dt;
+        this.vy = Math.min(this.vy + 140 * dt * damp, 160 * damp);
+        this.x += this.vx * dt * damp;
+        this.y += this.vy * dt * damp;
       } else {
         this.vy = 0;
       }
@@ -481,11 +486,63 @@
     }
   }
 
+  class FrictionZone {
+    constructor(x, y, width, height, label = "HIGH FRICTION") {
+      this.x = x;
+      this.y = y;
+      this.width = width;
+      this.height = height;
+      this.label = label;
+    }
+
+    containsPoint(px, py) {
+      return (
+        px >= this.x &&
+        px <= this.x + this.width &&
+        py >= this.y &&
+        py <= this.y + this.height
+      );
+    }
+
+    draw(ctx) {
+      ctx.save();
+      ctx.fillStyle = "rgba(180, 83, 9, 0.18)";
+      ctx.fillRect(this.x, this.y, this.width, this.height);
+
+      // Diagonal hatching
+      ctx.beginPath();
+      ctx.rect(this.x, this.y, this.width, this.height);
+      ctx.clip();
+      ctx.strokeStyle = "rgba(245, 158, 11, 0.22)";
+      ctx.lineWidth = 1.5;
+      for (let x = this.x - this.height; x < this.x + this.width; x += 16) {
+        ctx.beginPath();
+        ctx.moveTo(x, this.y);
+        ctx.lineTo(x + this.height, this.y + this.height);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.save();
+      ctx.strokeStyle = "rgba(245, 158, 11, 0.7)";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 4]);
+      ctx.strokeRect(this.x, this.y, this.width, this.height);
+
+      ctx.fillStyle = "rgba(245, 158, 11, 0.9)";
+      ctx.font = "bold 9px Georgia, serif";
+      ctx.textAlign = "left";
+      ctx.fillText(this.label, this.x + 6, this.y + 12);
+      ctx.restore();
+    }
+  }
+
   window.GameEntities = {
     AzimuthRig,
     ScrewPump,
     WaterParcel,
     Platform,
     UpperCistern,
+    FrictionZone,
   };
 })();

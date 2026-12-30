@@ -279,6 +279,16 @@
       rig.rotateBy(-0.15);
     } else if (event.key === "ArrowRight" || event.key === "d" || event.key === "D") {
       rig.rotateBy(0.15);
+    } else if (event.key === " " || event.key === "f" || event.key === "F") {
+      event.preventDefault();
+      rig.rotateBy(Math.PI);
+    } else if (event.key === "1" || event.key === "2") {
+      const idx = Number(event.key) - 1;
+      if (entities.rigs[idx]) {
+        rig.selected = false;
+        entities.selectedRigIndex = idx;
+        entities.rigs[idx].selected = true;
+      }
     } else if (event.key === "Tab") {
       event.preventDefault();
       rig.selected = false;
@@ -465,6 +475,14 @@
             120
           );
         }
+
+        ctx.fillStyle = "rgba(239, 226, 198, 0.75)";
+        ctx.font = "italic 11.5px Georgia, serif";
+        ctx.fillText(
+          "Tip: Press 1/2 or Tab to switch rigs • Space to quick-flip needle • Adapt to Friction Shifts & Storms",
+          LOGICAL_WIDTH / 2,
+          LOGICAL_HEIGHT - 42
+        );
       }
     }
 

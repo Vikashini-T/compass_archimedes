@@ -168,7 +168,10 @@
     elapsedTime += dt;
     if (entities) {
       entities.rigs.forEach((rig) => rig.update(dt));
-      entities.pumps.forEach((pump) => pump.update(dt));
+      entities.pumps.forEach((pump) => {
+        pump.update(dt);
+        pump.transportParcels(entities.parcels, dt);
+      });
       entities.parcels.forEach((parcel) => parcel.update(dt));
     }
   }

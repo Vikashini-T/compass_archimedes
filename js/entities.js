@@ -174,6 +174,42 @@
       this.direction = dir >= 0 ? 1 : -1;
     }
 
+    getEndpoints() {
+      const halfLen = this.length / 2;
+      const cos = Math.cos(this.angle);
+      const sin = Math.sin(this.angle);
+      const p1 = { x: this.x - cos * halfLen, y: this.y - sin * halfLen };
+      const p2 = { x: this.x + cos * halfLen, y: this.y + sin * halfLen };
+      // Lower endpoint is intake, higher endpoint (smaller y) is outlet
+      return p1.y >= p2.y ? { intake: p1, outlet: p2 } : { intake: p2, outlet: p1 };
+    }
+
+    transportParcels(parcels, dt) {
+      if (!this.active || this.direction <= 0) return;
+
+      const { intake, outlet } = this.getEndpoints();
+      const dx = outlet.x - intake.x;
+      const dy = outlet.y - intake.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len;
+      const uy = dy / len;
+
+      for (const parcel of parcels) {
+        const px = parcel.x - intake.x;
+        const py = parcel.y - intake.y;
+        const proj = px * ux + py * uy;
+        const perp = Math.abs(px * -uy + py * ux);
+
+        // If parcel is within the pump's intake/tube corridor, carry it upward
+        if (proj >= -18 && proj <= len + 8 && perp <= 26) {
+          const speed = 75;
+          parcel.x += ux * speed * dt;
+          parcel.y += uy * speed * dt;
+          parcel.inPump = true;
+        }
+      }
+    }
+
     update(dt) {
       if (this.active) {
         this.phase += dt * 6 * this.direction;
@@ -192,16 +228,27 @@
       ctx.fillStyle = "rgba(21, 61, 86, 0.85)";
       ctx.fillRect(-halfLen, -radius, this.length, radius * 2);
 
-      // Helical screw blades
+      // Helical screw blades & internal water pockets
       ctx.save();
       ctx.beginPath();
       ctx.rect(-halfLen, -radius, this.length, radius * 2);
       ctx.clip();
 
+      const pitch = 22;
+      const shift = ((this.phase * 6) % pitch + pitch) % pitch;
+
+      // Internal water pockets moving through the screw chambers
+      if (this.active) {
+        ctx.fillStyle = this.direction > 0 ? "rgba(86, 207, 225, 0.55)" : "rgba(245, 158, 11, 0.35)";
+        for (let sx = -halfLen - pitch + shift; sx < halfLen + pitch; sx += pitch) {
+          ctx.beginPath();
+          ctx.arc(sx + pitch * 0.3, 0, 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
       ctx.strokeStyle = "#f0cf7b";
       ctx.lineWidth = 3;
-      const pitch = 22;
-      const shift = (this.phase * 6) % pitch;
       for (let sx = -halfLen - pitch + shift; sx < halfLen + pitch; sx += pitch) {
         ctx.beginPath();
         ctx.moveTo(sx, -radius);
@@ -246,12 +293,15 @@
 
     update(dt) {
       this.age += dt;
-      this.x += this.vx * dt;
-      this.y += this.vy * dt;
+      if (!this.inPump) {
+        this.x += this.vx * dt;
+        this.y += this.vy * dt;
+      }
+      this.inPump = false;
 
       // Wrap around vertically for continuous demo flow
-      if (this.y > 540) {
-        this.y = 148;
+      if (this.y > 540 || this.y < 120) {
+        this.y = 310;
       }
     }
 

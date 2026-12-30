@@ -1,31 +1,75 @@
 (() => {
   class AzimuthRig {
-    constructor(x, y, radius = 42) {
+    constructor(x, y, radius = 42, label = "RIG I") {
       this.x = x;
       this.y = y;
       this.radius = radius;
+      this.label = label;
       this.angle = -Math.PI / 2;
       this.targetAngle = this.angle;
+      this.selected = false;
+      this.rotationFeedback = 0;
+    }
+
+    containsPoint(px, py) {
+      const dx = px - this.x;
+      const dy = py - this.y;
+      return dx * dx + dy * dy <= (this.radius + 10) * (this.radius + 10);
     }
 
     aimAt(px, py) {
       this.targetAngle = Math.atan2(py - this.y, px - this.x);
+      this.rotationFeedback = 1;
     }
 
     rotateBy(delta) {
       this.targetAngle += delta;
+      this.rotationFeedback = 1;
     }
 
     update(dt) {
       let diff = this.targetAngle - this.angle;
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
+      if (Math.abs(diff) > 0.002) {
+        this.rotationFeedback = Math.max(this.rotationFeedback, 0.75);
+      }
       this.angle += diff * Math.min(1, dt * 10);
+      this.rotationFeedback = Math.max(0, this.rotationFeedback - dt * 2.4);
     }
 
-    draw(ctx) {
+    getDegrees() {
+      const deg = Math.round(((this.angle * 180) / Math.PI + 450) % 360);
+      return String(deg).padStart(3, "0") + "°";
+    }
+
+    draw(ctx, time = 0) {
       ctx.save();
       ctx.translate(this.x, this.y);
+
+      // Selection halo
+      if (this.selected) {
+        const pulse = 1 + Math.sin(time * 5) * 0.05;
+        ctx.save();
+        ctx.strokeStyle = "rgba(86, 207, 225, 0.85)";
+        ctx.lineWidth = 3;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.arc(0, 0, (this.radius + 10) * pulse, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Rotation change feedback arc
+      if (this.rotationFeedback > 0.02) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(240, 207, 123, ${this.rotationFeedback * 0.85})`;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(0, 0, this.radius + 4, this.angle - 0.55, this.angle + 0.55);
+        ctx.stroke();
+        ctx.restore();
+      }
 
       // Outer brass azimuth ring
       ctx.fillStyle = "rgba(14, 41, 59, 0.85)";
@@ -33,8 +77,8 @@
       ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.strokeStyle = "#f0cf7b";
-      ctx.lineWidth = 3;
+      ctx.strokeStyle = this.selected ? "#56cfe1" : "#f0cf7b";
+      ctx.lineWidth = this.selected ? 3.5 : 3;
       ctx.stroke();
 
       // Degree ticks
@@ -74,6 +118,24 @@
       ctx.fill();
 
       ctx.restore();
+
+      // Azimuth degree readout & selection label
+      if (this.selected || this.rotationFeedback > 0.05) {
+        ctx.save();
+        ctx.translate(this.x, this.y + this.radius + 20);
+        ctx.fillStyle = "rgba(14, 41, 59, 0.9)";
+        ctx.strokeStyle = this.selected ? "#56cfe1" : "#c89b3c";
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(-34, -10, 68, 20);
+        ctx.strokeRect(-34, -10, 68, 20);
+
+        ctx.fillStyle = this.rotationFeedback > 0.1 ? "#f0cf7b" : "#efe2c6";
+        ctx.font = "bold 11px Georgia, serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(this.getDegrees(), 0, 0);
+        ctx.restore();
+      }
     }
   }
 

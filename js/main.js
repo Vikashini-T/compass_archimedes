@@ -34,11 +34,17 @@
           new window.GameEntities.ScrewPump(305, 270, 125, -Math.PI / 6),
           new window.GameEntities.ScrewPump(655, 270, 125, Math.PI / 6),
         ],
-        parcels: [
-          new window.GameEntities.WaterParcel(225, 165, 0, 52),
-          new window.GameEntities.WaterParcel(735, 220, 0, 52),
-          new window.GameEntities.WaterParcel(480, 260, 0, 48),
+        platforms: [
+          new window.GameEntities.Platform(110, 310, 200, 22),
+          new window.GameEntities.Platform(650, 310, 200, 22),
+          new window.GameEntities.Platform(350, 380, 260, 24),
         ],
+        cisterns: [
+          new window.GameEntities.UpperCistern(160, 84, 130, 54, 0.2),
+          new window.GameEntities.UpperCistern(670, 84, 130, 54, 0.2),
+        ],
+        parcels: [],
+        spawnTimer: 0,
       }
     : null;
 
@@ -168,11 +174,28 @@
     elapsedTime += dt;
     if (entities) {
       entities.rigs.forEach((rig) => rig.update(dt));
+      entities.cisterns.forEach((c) => c.update(dt));
+
+      // Spawn water parcels periodically when playing
+      if (gameState === "playing") {
+        entities.spawnTimer += dt;
+        if (entities.spawnTimer >= 1.5 && entities.parcels.length < 12) {
+          entities.spawnTimer = 0;
+          const spawnLeft = Math.random() < 0.5;
+          const sx = spawnLeft ? 250 : 710;
+          entities.parcels.push(new window.GameEntities.WaterParcel(sx, 295, 0, 20));
+        }
+      }
+
       entities.pumps.forEach((pump) => {
         pump.update(dt);
         pump.transportParcels(entities.parcels, dt);
       });
-      entities.parcels.forEach((parcel) => parcel.update(dt));
+
+      entities.parcels.forEach((parcel) =>
+        parcel.update(dt, entities.platforms, entities.cisterns)
+      );
+      entities.parcels = entities.parcels.filter((p) => !p.expired);
     }
   }
 
@@ -184,6 +207,7 @@
     }
 
     if (entities) {
+      entities.cisterns.forEach((c) => c.draw(ctx));
       entities.pumps.forEach((pump) => pump.draw(ctx));
       entities.parcels.forEach((parcel) => parcel.draw(ctx));
       entities.rigs.forEach((rig) => rig.draw(ctx, elapsedTime));

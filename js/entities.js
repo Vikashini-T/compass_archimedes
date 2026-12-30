@@ -291,17 +291,53 @@
       this.age = 0;
     }
 
-    update(dt) {
+    update(dt, platforms = [], cisterns = []) {
       this.age += dt;
       if (!this.inPump) {
+        // Gravity when not inside a screw-pump
+        this.vy = Math.min(this.vy + 140 * dt, 160);
         this.x += this.vx * dt;
         this.y += this.vy * dt;
+      } else {
+        this.vy = 0;
       }
       this.inPump = false;
 
-      // Wrap around vertically for continuous demo flow
-      if (this.y > 540 || this.y < 120) {
-        this.y = 310;
+      // Platform collision detection
+      for (const p of platforms) {
+        if (
+          this.x + this.radius > p.x &&
+          this.x - this.radius < p.x + p.width &&
+          this.y + this.radius >= p.y &&
+          this.y - this.radius < p.y + p.height &&
+          this.vy >= 0
+        ) {
+          this.y = p.y - this.radius;
+          this.vy = 0;
+          // Gently guide toward center/pumps
+          this.vx = this.x < 480 ? 28 : -28;
+        }
+      }
+
+      // Sea-chart boundary restrictions
+      this.x = Math.max(36, Math.min(924, this.x));
+      if (this.y > 555) {
+        this.expired = true;
+      }
+
+      // Check destination: UpperCisterns
+      for (const c of cisterns) {
+        if (
+          this.x >= c.x &&
+          this.x <= c.x + c.width &&
+          this.y >= c.y &&
+          this.y <= c.y + c.height + 10
+        ) {
+          c.receiveWater(0.08);
+          this.reachedDestination = true;
+          this.expired = true;
+          break;
+        }
       }
     }
 
@@ -361,12 +397,22 @@
   }
 
   class UpperCistern {
-    constructor(x, y, width = 130, height = 54, fillRatio = 0.72) {
+    constructor(x, y, width = 130, height = 54, fillRatio = 0.25) {
       this.x = x;
       this.y = y;
       this.width = width;
       this.height = height;
       this.fillRatio = fillRatio;
+      this.splashFeedback = 0;
+    }
+
+    receiveWater(amount = 0.08) {
+      this.fillRatio = Math.min(1, this.fillRatio + amount);
+      this.splashFeedback = 1;
+    }
+
+    update(dt) {
+      this.splashFeedback = Math.max(0, this.splashFeedback - dt * 2.2);
     }
 
     draw(ctx) {
@@ -377,6 +423,12 @@
       const waterH = (this.height - 12) * this.fillRatio;
       ctx.fillStyle = "#2a9d8f";
       ctx.fillRect(this.x + 6, this.y + this.height - 6 - waterH, this.width - 12, waterH);
+
+      if (this.splashFeedback > 0.02) {
+        ctx.strokeStyle = `rgba(86, 207, 225, ${this.splashFeedback})`;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(this.x - 4, this.y - 4, this.width + 8, this.height + 8);
+      }
 
       ctx.strokeStyle = "#c89b3c";
       ctx.lineWidth = 3;

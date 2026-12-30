@@ -22,72 +22,21 @@
   function render() {
     ctx.clearRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
-    // Background
-    ctx.fillStyle = "#1e293b";
-    ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
-
-    // Subtle coordinate grid
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.12)";
-    ctx.lineWidth = 1;
-    const gridSize = 40;
-
-    for (let x = gridSize; x < LOGICAL_WIDTH; x += gridSize) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, LOGICAL_HEIGHT);
-      ctx.stroke();
+    if (window.SeaChartEnvironment) {
+      window.SeaChartEnvironment.render(ctx, LOGICAL_WIDTH, LOGICAL_HEIGHT, elapsedTime);
     }
 
-    for (let y = gridSize; y < LOGICAL_HEIGHT; y += gridSize) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(LOGICAL_WIDTH, y);
-      ctx.stroke();
-    }
-
-    // Center compass placeholder
-    const centerX = LOGICAL_WIDTH / 2;
-    const centerY = LOGICAL_HEIGHT / 2;
-    const radius = 90;
-
+    // Chart title banner
     ctx.save();
-    ctx.translate(centerX, centerY);
-
-    ctx.strokeStyle = "#38bdf8";
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.arc(0, 0, radius, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Rotating needle
-    ctx.rotate(elapsedTime * 0.6);
-    ctx.fillStyle = "#f59e0b";
-    ctx.beginPath();
-    ctx.moveTo(0, -radius + 14);
-    ctx.lineTo(10, 0);
-    ctx.lineTo(-10, 0);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = "#94a3b8";
-    ctx.beginPath();
-    ctx.moveTo(0, radius - 14);
-    ctx.lineTo(10, 0);
-    ctx.lineTo(-10, 0);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.restore();
-
-    // Title text
-    ctx.fillStyle = "#f8fafc";
-    ctx.font = "600 28px system-ui, -apple-system, sans-serif";
+    ctx.fillStyle = "#efe2c6";
+    ctx.font = "bold 24px Georgia, serif";
     ctx.textAlign = "center";
-    ctx.fillText("Compass Archimedes", centerX, 64);
+    ctx.fillText("COMPASS ARCHIMEDES", LOGICAL_WIDTH / 2, 62);
 
-    ctx.fillStyle = "#94a3b8";
-    ctx.font = "400 15px system-ui, -apple-system, sans-serif";
-    ctx.fillText("2D HTML5 Canvas Game — Ready", centerX, LOGICAL_HEIGHT - 36);
+    ctx.fillStyle = "rgba(239, 226, 198, 0.75)";
+    ctx.font = "italic 13px Georgia, serif";
+    ctx.fillText("Cartographer's Hydrostatic Sea-Chart", LOGICAL_WIDTH / 2, 82);
+    ctx.restore();
   }
 
   function gameLoop(timestamp) {

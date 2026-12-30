@@ -133,6 +133,9 @@
       const rig1 = new window.GameEntities.AzimuthRig(280, 395, 38, "RIG I");
       const rig2 = new window.GameEntities.AzimuthRig(680, 395, 38, "RIG II");
       rig1.selected = true;
+      // Start RIG II facing left (reverse) so players must coordinate both needles
+      rig2.angle = Math.PI;
+      rig2.targetAngle = Math.PI;
       const pump1 = new window.GameEntities.ScrewPump(305, 270, 125, -Math.PI / 6);
       const pump2 = new window.GameEntities.ScrewPump(655, 270, 125, Math.PI / 6);
       rig1.connectPump(pump1);

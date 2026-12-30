@@ -59,6 +59,9 @@
         frictionTimer: 0,
         frictionInterval: 8,
         leftIsZero: true,
+        stormTimer: 0,
+        stormInterval: 12,
+        stormActiveTimer: 0,
       }
     : null;
 
@@ -114,6 +117,8 @@
     entities.parcels = [];
     entities.spawnTimer = 0;
     entities.frictionTimer = 0;
+    entities.stormTimer = 0;
+    entities.stormActiveTimer = 0;
     entities.selectedRigIndex = 0;
 
     if (level === 1) {
@@ -336,6 +341,18 @@
             entities.leftIsZero = !entities.leftIsZero;
             applyFrictionState();
           }
+
+          // Shifting declination storms
+          entities.stormTimer += dt;
+          if (entities.stormActiveTimer > 0) {
+            entities.stormActiveTimer = Math.max(0, entities.stormActiveTimer - dt);
+          }
+          if (entities.stormTimer >= entities.stormInterval) {
+            entities.stormTimer = 0;
+            entities.stormActiveTimer = 2.5;
+            const shift = (Math.random() < 0.5 ? 1 : -1) * Math.PI * 0.45;
+            entities.rigs.forEach((rig) => rig.rotateBy(shift));
+          }
         }
 
         entities.spawnTimer += dt;
@@ -435,7 +452,37 @@
         ctx.fillStyle = "#f0cf7b";
         ctx.font = "bold 11px Georgia, serif";
         ctx.fillText(`Friction Shift: ${remaining}s`, LOGICAL_WIDTH / 2, 102);
+
+        const stormTimeLeft = entities.stormInterval - entities.stormTimer;
+        if (entities.stormActiveTimer > 0) {
+          ctx.fillStyle = "#e76f51";
+          ctx.fillText("⚡ DECLINATION STORM — REPOSITION NEEDLES!", LOGICAL_WIDTH / 2, 120);
+        } else if (stormTimeLeft <= 3) {
+          ctx.fillStyle = "#f59e0b";
+          ctx.fillText(
+            `⚠ Declination Storm in ${stormTimeLeft.toFixed(1)}s`,
+            LOGICAL_WIDTH / 2,
+            120
+          );
+        }
       }
+    }
+
+    // Animated declination storm wind/rain streaks
+    if (gameState === "playing" && entities && entities.stormActiveTimer > 0) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(186, 230, 253, 0.35)";
+      ctx.lineWidth = 1.5;
+      const offset = (elapsedTime * 380) % 60;
+      for (let x = -60 + offset; x < LOGICAL_WIDTH + 60; x += 48) {
+        for (let y = 40; y < LOGICAL_HEIGHT - 40; y += 72) {
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x - 18, y + 28);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
     }
     ctx.restore();
   }

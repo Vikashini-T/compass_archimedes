@@ -48,7 +48,7 @@
       if (Math.abs(diff) > 0.002) {
         this.rotationFeedback = Math.max(this.rotationFeedback, 0.75);
       }
-      const interpSpeed = this.highFriction ? 4 : 10;
+      const interpSpeed = this.highFriction ? 4 : this.zeroFriction ? 16 : 10;
       this.angle += diff * Math.min(1, dt * interpSpeed);
       this.rotationFeedback = Math.max(0, this.rotationFeedback - dt * 2.4);
 
@@ -218,7 +218,7 @@
 
         // If parcel is within the pump's intake/tube corridor, carry it upward
         if (proj >= -18 && proj <= len + 8 && perp <= 26) {
-          const speed = this.highFriction ? 38 : 75;
+          const speed = this.highFriction ? 38 : this.zeroFriction ? 120 : 75;
           parcel.x += ux * speed * dt;
           parcel.y += uy * speed * dt;
           parcel.inPump = true;
@@ -228,7 +228,7 @@
 
     update(dt) {
       if (this.active) {
-        const rate = this.highFriction ? 3.2 : 6;
+        const rate = this.highFriction ? 3.2 : this.zeroFriction ? 11 : 6;
         this.phase += dt * rate * this.direction;
       }
     }
@@ -310,8 +310,9 @@
 
     update(dt, platforms = [], cisterns = [], frictionZones = []) {
       this.age += dt;
-      const inFriction = frictionZones.some((z) => z.containsPoint(this.x, this.y));
-      const damp = inFriction ? 0.45 : 1;
+      const inHigh = frictionZones.some((z) => z.mode === "high" && z.containsPoint(this.x, this.y));
+      const inZero = frictionZones.some((z) => z.mode === "zero" && z.containsPoint(this.x, this.y));
+      const damp = inHigh ? 0.45 : inZero ? 1.65 : 1;
 
       if (!this.inPump) {
         // Gravity when not inside a screw-pump
@@ -487,12 +488,13 @@
   }
 
   class FrictionZone {
-    constructor(x, y, width, height, label = "HIGH FRICTION") {
+    constructor(x, y, width, height, label = "HIGH FRICTION", mode = "high") {
       this.x = x;
       this.y = y;
       this.width = width;
       this.height = height;
       this.label = label;
+      this.mode = mode;
     }
 
     containsPoint(px, py) {
@@ -505,31 +507,40 @@
     }
 
     draw(ctx) {
+      const isZero = this.mode === "zero";
       ctx.save();
-      ctx.fillStyle = "rgba(180, 83, 9, 0.18)";
+      ctx.fillStyle = isZero ? "rgba(56, 189, 248, 0.14)" : "rgba(180, 83, 9, 0.18)";
       ctx.fillRect(this.x, this.y, this.width, this.height);
 
-      // Diagonal hatching
       ctx.beginPath();
       ctx.rect(this.x, this.y, this.width, this.height);
       ctx.clip();
-      ctx.strokeStyle = "rgba(245, 158, 11, 0.22)";
+      ctx.strokeStyle = isZero ? "rgba(125, 211, 252, 0.25)" : "rgba(245, 158, 11, 0.22)";
       ctx.lineWidth = 1.5;
-      for (let x = this.x - this.height; x < this.x + this.width; x += 16) {
-        ctx.beginPath();
-        ctx.moveTo(x, this.y);
-        ctx.lineTo(x + this.height, this.y + this.height);
-        ctx.stroke();
+      if (isZero) {
+        for (let y = this.y + 18; y < this.y + this.height; y += 18) {
+          ctx.beginPath();
+          ctx.moveTo(this.x, y);
+          ctx.lineTo(this.x + this.width, y);
+          ctx.stroke();
+        }
+      } else {
+        for (let x = this.x - this.height; x < this.x + this.width; x += 16) {
+          ctx.beginPath();
+          ctx.moveTo(x, this.y);
+          ctx.lineTo(x + this.height, this.y + this.height);
+          ctx.stroke();
+        }
       }
       ctx.restore();
 
       ctx.save();
-      ctx.strokeStyle = "rgba(245, 158, 11, 0.7)";
+      ctx.strokeStyle = isZero ? "rgba(56, 189, 248, 0.75)" : "rgba(245, 158, 11, 0.7)";
       ctx.lineWidth = 1.5;
       ctx.setLineDash([6, 4]);
       ctx.strokeRect(this.x, this.y, this.width, this.height);
 
-      ctx.fillStyle = "rgba(245, 158, 11, 0.9)";
+      ctx.fillStyle = isZero ? "rgba(125, 211, 252, 0.95)" : "rgba(245, 158, 11, 0.9)";
       ctx.font = "bold 9px Georgia, serif";
       ctx.textAlign = "left";
       ctx.fillText(this.label, this.x + 6, this.y + 12);

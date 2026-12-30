@@ -45,7 +45,8 @@
           new window.GameEntities.UpperCistern(670, 84, 130, 54, 4),
         ],
         frictionZones: [
-          new window.GameEntities.FrictionZone(560, 210, 200, 135, "HIGH FRICTION"),
+          new window.GameEntities.FrictionZone(200, 210, 200, 135, "ZERO FRICTION", "zero"),
+          new window.GameEntities.FrictionZone(560, 210, 200, 135, "HIGH FRICTION", "high"),
         ],
         parcels: [],
         spawnTimer: 0,
@@ -55,6 +56,8 @@
   if (entities && entities.rigs.length >= 2) {
     entities.rigs[0].selected = true;
     entities.rigs[0].connectPump(entities.pumps[0]);
+    entities.rigs[0].zeroFriction = true;
+    entities.pumps[0].zeroFriction = true;
     entities.rigs[1].connectPump(entities.pumps[1]);
     entities.rigs[1].highFriction = true;
     entities.pumps[1].highFriction = true;

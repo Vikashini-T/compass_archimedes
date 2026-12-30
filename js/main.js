@@ -44,6 +44,7 @@
 
   if (entities && entities.rigs[0]) {
     entities.rigs[0].selected = true;
+    entities.pumps.forEach((pump) => entities.rigs[0].connectPump(pump));
   }
 
   let isDraggingRig = false;

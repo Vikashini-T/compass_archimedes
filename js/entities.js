@@ -8,21 +8,35 @@
       this.angle = -Math.PI / 2;
       this.targetAngle = this.angle;
       this.selected = false;
+      this.locked = false;
       this.rotationFeedback = 0;
+      this.connectedPumps = [];
+    }
+
+    connectPump(pump) {
+      if (pump && !this.connectedPumps.includes(pump)) {
+        this.connectedPumps.push(pump);
+      }
     }
 
     containsPoint(px, py) {
+      if (!Number.isFinite(px) || !Number.isFinite(py)) return false;
       const dx = px - this.x;
       const dy = py - this.y;
       return dx * dx + dy * dy <= (this.radius + 10) * (this.radius + 10);
     }
 
     aimAt(px, py) {
-      this.targetAngle = Math.atan2(py - this.y, px - this.x);
+      if (this.locked || !Number.isFinite(px) || !Number.isFinite(py)) return;
+      const dx = px - this.x;
+      const dy = py - this.y;
+      if (dx * dx + dy * dy < 16) return; // Prevent jitter when pointer is on center pivot
+      this.targetAngle = Math.atan2(dy, dx);
       this.rotationFeedback = 1;
     }
 
     rotateBy(delta) {
+      if (this.locked || !Number.isFinite(delta)) return;
       this.targetAngle += delta;
       this.rotationFeedback = 1;
     }
@@ -36,6 +50,12 @@
       }
       this.angle += diff * Math.min(1, dt * 10);
       this.rotationFeedback = Math.max(0, this.rotationFeedback - dt * 2.4);
+
+      // Drive connected screw-pumps based on needle orientation
+      const pumpDir = Math.cos(this.angle) >= 0 ? 1 : -1;
+      for (const pump of this.connectedPumps) {
+        pump.setDirection(pumpDir);
+      }
     }
 
     getDegrees() {
@@ -146,12 +166,17 @@
       this.length = length;
       this.angle = angle;
       this.phase = 0;
+      this.direction = 1; // 1 = forward, -1 = reverse
       this.active = true;
+    }
+
+    setDirection(dir) {
+      this.direction = dir >= 0 ? 1 : -1;
     }
 
     update(dt) {
       if (this.active) {
-        this.phase += dt * 6;
+        this.phase += dt * 6 * this.direction;
       }
     }
 
@@ -193,6 +218,17 @@
       ctx.fillStyle = "#c89b3c";
       ctx.fillRect(-halfLen - 4, -radius - 3, 8, radius * 2 + 6);
       ctx.fillRect(halfLen - 4, -radius - 3, 8, radius * 2 + 6);
+
+      // Flow direction indicator arrow
+      ctx.fillStyle = this.direction > 0 ? "#56cfe1" : "#f59e0b";
+      ctx.beginPath();
+      const tipX = this.direction > 0 ? 10 : -10;
+      const baseX = -tipX;
+      ctx.moveTo(tipX, 0);
+      ctx.lineTo(baseX, -6);
+      ctx.lineTo(baseX, 6);
+      ctx.closePath();
+      ctx.fill();
 
       ctx.restore();
     }

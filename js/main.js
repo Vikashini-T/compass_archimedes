@@ -13,6 +13,10 @@
   const LOGICAL_HEIGHT = 600;
 
   const menuOverlay = document.getElementById("menu-overlay");
+  const victoryOverlay = document.getElementById("victory-overlay");
+  const victoryTitle = document.getElementById("victory-title");
+  const victoryScore = document.getElementById("victory-score");
+  const btnNextLevel = document.getElementById("btn-next-level");
   const screens = {
     main: document.getElementById("screen-main"),
     instructions: document.getElementById("screen-instructions"),
@@ -23,6 +27,8 @@
   let currentLevel = 1;
   let lastTimestamp = 0;
   let elapsedTime = 0;
+  let levelElapsed = 0;
+  let victoryParticles = [];
 
   const entities = window.GameEntities
     ? {
@@ -155,14 +161,63 @@
   function startGame(level = 1) {
     currentLevel = level;
     gameState = "playing";
+    levelElapsed = 0;
+    victoryParticles = [];
     setupLevel(level);
     if (menuOverlay) {
       menuOverlay.classList.add("hidden");
+    }
+    if (victoryOverlay) {
+      victoryOverlay.classList.add("hidden");
+    }
+  }
+
+  function triggerVictory() {
+    gameState = "victory";
+    const totalCollected = entities
+      ? entities.cisterns.reduce((sum, c) => sum + c.collected, 0)
+      : 0;
+    const score = totalCollected * 250 + Math.max(0, Math.round(500 - levelElapsed * 10));
+
+    if (victoryTitle) {
+      victoryTitle.textContent = `Chart ${currentLevel} Complete!`;
+    }
+    if (victoryScore) {
+      victoryScore.textContent = `Score: ${score}`;
+    }
+    if (btnNextLevel) {
+      const nextLevel = currentLevel < 3 ? currentLevel + 1 : 1;
+      btnNextLevel.textContent =
+        currentLevel < 3 ? `Proceed to Level ${nextLevel}` : "Return to Level 1";
+    }
+    if (victoryOverlay) {
+      victoryOverlay.classList.remove("hidden");
+    }
+
+    // Spawn celebratory particles from cisterns
+    if (entities) {
+      for (const c of entities.cisterns) {
+        for (let i = 0; i < 18; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 40 + Math.random() * 90;
+          victoryParticles.push({
+            x: c.x + c.width / 2,
+            y: c.y + c.height / 2,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 30,
+            life: 1,
+            color: i % 2 === 0 ? "#f0cf7b" : "#56cfe1",
+          });
+        }
+      }
     }
   }
 
   function returnToMenu() {
     gameState = "menu";
+    if (victoryOverlay) {
+      victoryOverlay.classList.add("hidden");
+    }
     if (menuOverlay) {
       menuOverlay.classList.remove("hidden");
     }
@@ -174,6 +229,13 @@
   document.getElementById("btn-levels")?.addEventListener("click", () => showScreen("levels"));
   document.getElementById("btn-back-instructions")?.addEventListener("click", () => showScreen("main"));
   document.getElementById("btn-back-levels")?.addEventListener("click", () => showScreen("main"));
+  btnNextLevel?.addEventListener("click", () => {
+    const next = currentLevel < 3 ? currentLevel + 1 : 1;
+    startGame(next);
+  });
+  document.getElementById("btn-replay-level")?.addEventListener("click", () => {
+    startGame(currentLevel);
+  });
 
   document.querySelectorAll(".level-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -263,11 +325,14 @@
 
       // Spawn water parcels & alternate friction rooms when playing
       if (gameState === "playing") {
-        entities.frictionTimer += dt;
-        if (entities.frictionTimer >= entities.frictionInterval) {
-          entities.frictionTimer = 0;
-          entities.leftIsZero = !entities.leftIsZero;
-          applyFrictionState();
+        levelElapsed += dt;
+        if (currentLevel > 1) {
+          entities.frictionTimer += dt;
+          if (entities.frictionTimer >= entities.frictionInterval) {
+            entities.frictionTimer = 0;
+            entities.leftIsZero = !entities.leftIsZero;
+            applyFrictionState();
+          }
         }
 
         entities.spawnTimer += dt;
@@ -281,7 +346,20 @@
               : 710;
           entities.parcels.push(new window.GameEntities.WaterParcel(sx, 295, 0, 20));
         }
+
+        if (entities.cisterns.length > 0 && entities.cisterns.every((c) => c.isComplete())) {
+          triggerVictory();
+        }
       }
+
+      // Update victory particles
+      victoryParticles.forEach((p) => {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 80 * dt;
+        p.life -= dt * 0.7;
+      });
+      victoryParticles = victoryParticles.filter((p) => p.life > 0);
 
       entities.pumps.forEach((pump) => {
         pump.update(dt);
@@ -308,6 +386,17 @@
       entities.pumps.forEach((pump) => pump.draw(ctx));
       entities.parcels.forEach((parcel) => parcel.draw(ctx));
       entities.rigs.forEach((rig) => rig.draw(ctx, elapsedTime));
+    }
+
+    // Victory celebration particles
+    for (const p of victoryParticles) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
 
     // Chart title banner

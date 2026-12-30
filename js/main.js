@@ -40,8 +40,8 @@
           new window.GameEntities.Platform(350, 380, 260, 24),
         ],
         cisterns: [
-          new window.GameEntities.UpperCistern(160, 84, 130, 54, 0.2),
-          new window.GameEntities.UpperCistern(670, 84, 130, 54, 0.2),
+          new window.GameEntities.UpperCistern(160, 84, 130, 54, 4),
+          new window.GameEntities.UpperCistern(670, 84, 130, 54, 4),
         ],
         parcels: [],
         spawnTimer: 0,
@@ -68,9 +68,17 @@
     });
   }
 
+  const LEVEL_TARGETS = { 1: 4, 2: 6, 3: 8 };
+
   function startGame(level = 1) {
     currentLevel = level;
     gameState = "playing";
+    const target = LEVEL_TARGETS[level] || 4;
+    if (entities) {
+      entities.parcels = [];
+      entities.spawnTimer = 0;
+      entities.cisterns.forEach((c) => c.setTarget(target));
+    }
     if (menuOverlay) {
       menuOverlay.classList.add("hidden");
     }
@@ -222,9 +230,13 @@
 
     ctx.fillStyle = "rgba(239, 226, 198, 0.75)";
     ctx.font = "italic 13px Georgia, serif";
+    const allComplete =
+      entities && entities.cisterns.every((c) => c.isComplete());
     const subtitle =
       gameState === "playing"
-        ? `Chart ${currentLevel} — Press Esc for Menu`
+        ? allComplete
+          ? `Chart ${currentLevel} Complete! — Press Esc for Menu`
+          : `Chart ${currentLevel} — Fill both cisterns (${LEVEL_TARGETS[currentLevel] || 4} each)`
         : "Cartographer's Hydrostatic Sea-Chart";
     ctx.fillText(subtitle, LOGICAL_WIDTH / 2, 82);
     ctx.restore();

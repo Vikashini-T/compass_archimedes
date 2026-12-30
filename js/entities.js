@@ -397,21 +397,39 @@
   }
 
   class UpperCistern {
-    constructor(x, y, width = 130, height = 54, fillRatio = 0.25) {
+    constructor(x, y, width = 130, height = 54, target = 5) {
       this.x = x;
       this.y = y;
       this.width = width;
       this.height = height;
-      this.fillRatio = fillRatio;
+      this.target = target;
+      this.collected = 0;
+      this.fillRatio = 0;
+      this.displayFill = 0;
       this.splashFeedback = 0;
     }
 
-    receiveWater(amount = 0.08) {
-      this.fillRatio = Math.min(1, this.fillRatio + amount);
+    setTarget(target) {
+      this.target = Math.max(1, target);
+      this.collected = 0;
+      this.fillRatio = 0;
+      this.displayFill = 0;
+    }
+
+    isComplete() {
+      return this.collected >= this.target;
+    }
+
+    receiveWater() {
+      if (this.collected < this.target) {
+        this.collected += 1;
+        this.fillRatio = this.collected / this.target;
+      }
       this.splashFeedback = 1;
     }
 
     update(dt) {
+      this.displayFill += (this.fillRatio - this.displayFill) * Math.min(1, dt * 6);
       this.splashFeedback = Math.max(0, this.splashFeedback - dt * 2.2);
     }
 
@@ -420,8 +438,8 @@
       ctx.fillStyle = "#475561";
       ctx.fillRect(this.x, this.y, this.width, this.height);
 
-      const waterH = (this.height - 12) * this.fillRatio;
-      ctx.fillStyle = "#2a9d8f";
+      const waterH = (this.height - 12) * this.displayFill;
+      ctx.fillStyle = this.isComplete() ? "#56cfe1" : "#2a9d8f";
       ctx.fillRect(this.x + 6, this.y + this.height - 6 - waterH, this.width - 12, waterH);
 
       if (this.splashFeedback > 0.02) {
@@ -430,9 +448,20 @@
         ctx.strokeRect(this.x - 4, this.y - 4, this.width + 8, this.height + 8);
       }
 
-      ctx.strokeStyle = "#c89b3c";
+      ctx.strokeStyle = this.isComplete() ? "#f0cf7b" : "#c89b3c";
       ctx.lineWidth = 3;
       ctx.strokeRect(this.x, this.y, this.width, this.height);
+
+      // Collection target counter
+      ctx.fillStyle = "#efe2c6";
+      ctx.font = "bold 12px Georgia, serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const text = this.isComplete()
+        ? `${this.collected} / ${this.target} ★`
+        : `${this.collected} / ${this.target}`;
+      ctx.fillText(text, this.x + this.width / 2, this.y + this.height / 2);
+
       ctx.restore();
     }
   }

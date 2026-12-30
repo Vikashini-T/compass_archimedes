@@ -14,6 +14,14 @@
 
   const menuOverlay = document.getElementById("menu-overlay");
   const victoryOverlay = document.getElementById("victory-overlay");
+  const pauseOverlay = document.getElementById("pause-overlay");
+  const loseOverlay = document.getElementById("lose-overlay");
+  const gameHud = document.getElementById("game-hud");
+  const hudLevel = document.getElementById("hud-level");
+  const hudParcels = document.getElementById("hud-parcels");
+  const hudFriction = document.getElementById("hud-friction");
+  const hudStorm = document.getElementById("hud-storm");
+  const hudTime = document.getElementById("hud-time");
   const victoryTitle = document.getElementById("victory-title");
   const victoryScore = document.getElementById("victory-score");
   const btnNextLevel = document.getElementById("btn-next-level");
@@ -110,6 +118,7 @@
   }
 
   const LEVEL_TARGETS = { 1: 4, 2: 6, 3: 8 };
+  const LEVEL_TIME_LIMITS = { 1: 60, 2: 90, 3: 110 };
 
   function setupLevel(level) {
     if (!entities || !window.GameEntities) return;
@@ -172,16 +181,34 @@
     levelElapsed = 0;
     victoryParticles = [];
     setupLevel(level);
-    if (menuOverlay) {
-      menuOverlay.classList.add("hidden");
-    }
-    if (victoryOverlay) {
-      victoryOverlay.classList.add("hidden");
-    }
+    menuOverlay?.classList.add("hidden");
+    victoryOverlay?.classList.add("hidden");
+    pauseOverlay?.classList.add("hidden");
+    loseOverlay?.classList.add("hidden");
+    gameHud?.classList.remove("hidden");
+  }
+
+  function pauseGame() {
+    if (gameState !== "playing") return;
+    gameState = "paused";
+    pauseOverlay?.classList.remove("hidden");
+  }
+
+  function resumeGame() {
+    if (gameState !== "paused") return;
+    gameState = "playing";
+    pauseOverlay?.classList.add("hidden");
+  }
+
+  function triggerLose() {
+    gameState = "lose";
+    window.GameAudio?.playLose();
+    loseOverlay?.classList.remove("hidden");
   }
 
   function triggerVictory() {
     gameState = "victory";
+    window.GameAudio?.playVictory();
     const totalCollected = entities
       ? entities.cisterns.reduce((sum, c) => sum + c.collected, 0)
       : 0;
@@ -223,12 +250,11 @@
 
   function returnToMenu() {
     gameState = "menu";
-    if (victoryOverlay) {
-      victoryOverlay.classList.add("hidden");
-    }
-    if (menuOverlay) {
-      menuOverlay.classList.remove("hidden");
-    }
+    victoryOverlay?.classList.add("hidden");
+    pauseOverlay?.classList.add("hidden");
+    loseOverlay?.classList.add("hidden");
+    gameHud?.classList.add("hidden");
+    menuOverlay?.classList.remove("hidden");
     showScreen("main");
   }
 
@@ -237,6 +263,12 @@
   document.getElementById("btn-levels")?.addEventListener("click", () => showScreen("levels"));
   document.getElementById("btn-back-instructions")?.addEventListener("click", () => showScreen("main"));
   document.getElementById("btn-back-levels")?.addEventListener("click", () => showScreen("main"));
+  document.getElementById("btn-pause")?.addEventListener("click", pauseGame);
+  document.getElementById("btn-resume")?.addEventListener("click", resumeGame);
+  document.getElementById("btn-restart-pause")?.addEventListener("click", () => startGame(currentLevel));
+  document.getElementById("btn-menu-pause")?.addEventListener("click", returnToMenu);
+  document.getElementById("btn-retry-lose")?.addEventListener("click", () => startGame(currentLevel));
+  document.getElementById("btn-menu-lose")?.addEventListener("click", returnToMenu);
   btnNextLevel?.addEventListener("click", () => {
     const next = currentLevel < 3 ? currentLevel + 1 : 1;
     startGame(next);
@@ -266,8 +298,17 @@
   }
 
   window.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && gameState === "playing") {
-      returnToMenu();
+    if (event.key === "Escape") {
+      if (gameState === "playing") {
+        pauseGame();
+      } else if (gameState === "paused") {
+        resumeGame();
+      }
+      return;
+    }
+    if ((event.key === "p" || event.key === "P") && (gameState === "playing" || gameState === "paused")) {
+      if (gameState === "playing") pauseGame();
+      else resumeGame();
       return;
     }
     if (gameState !== "playing" || !entities) return;
@@ -335,7 +376,34 @@
     isDraggingRig = false;
   });
 
+  function updateHud() {
+    if (!entities || gameState !== "playing") return;
+    const collected = entities.cisterns.reduce((s, c) => s + c.collected, 0);
+    const target = entities.cisterns.reduce((s, c) => s + c.target, 0);
+    const timeLimit = LEVEL_TIME_LIMITS[currentLevel] || 60;
+    const timeLeft = Math.max(0, Math.ceil(timeLimit - levelElapsed));
+
+    if (hudLevel) hudLevel.textContent = String(currentLevel);
+    if (hudParcels) hudParcels.textContent = `${collected} / ${target}`;
+    if (hudFriction) {
+      hudFriction.textContent =
+        currentLevel === 1 ? "Calm" : entities.leftIsZero ? "Zero | High" : "High | Zero";
+    }
+    if (hudStorm) {
+      if (currentLevel === 1) {
+        hudStorm.textContent = "Clear";
+      } else if (entities.stormActiveTimer > 0) {
+        hudStorm.textContent = "⚡ Active!";
+      } else {
+        const left = Math.max(0, entities.stormInterval - entities.stormTimer);
+        hudStorm.textContent = left <= 3 ? `⚠ ${left.toFixed(1)}s` : "Clear";
+      }
+    }
+    if (hudTime) hudTime.textContent = `${timeLeft}s`;
+  }
+
   function update(dt) {
+    if (gameState === "paused") return;
     elapsedTime += dt;
     if (entities) {
       entities.rigs.forEach((rig) => rig.update(dt));
@@ -379,7 +447,10 @@
 
         if (entities.cisterns.length > 0 && entities.cisterns.every((c) => c.isComplete())) {
           triggerVictory();
+        } else if (levelElapsed >= (LEVEL_TIME_LIMITS[currentLevel] || 60)) {
+          triggerLose();
         }
+        updateHud();
       }
 
       // Update victory particles

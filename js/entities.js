@@ -44,6 +44,7 @@
       if (this.locked || !Number.isFinite(delta)) return;
       this.targetAngle += delta;
       this.rotationFeedback = 1;
+      window.GameAudio?.playRotate();
     }
 
     update(dt) {
@@ -192,7 +193,11 @@
     }
 
     setDirection(dir) {
-      this.direction = dir >= 0 ? 1 : -1;
+      const next = dir >= 0 ? 1 : -1;
+      if (next !== this.direction && next > 0) {
+        window.GameAudio?.playPumpActivate();
+      }
+      this.direction = next;
     }
 
     getEndpoints() {
@@ -450,6 +455,7 @@
       if (this.collected < this.target) {
         this.collected += 1;
         this.fillRatio = this.collected / this.target;
+        window.GameAudio?.playCisternCollect();
       }
       this.splashFeedback = 1;
     }

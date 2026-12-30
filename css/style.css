@@ -255,3 +255,54 @@ body {
   margin-bottom: 20px;
   text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
 }
+
+#game-hud {
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 6px 14px;
+  background: rgba(14, 41, 59, 0.88);
+  border: 1.5px solid #c89b3c;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  color: #efe2c6;
+  z-index: 8;
+}
+
+#game-hud.hidden {
+  display: none;
+}
+
+.hud-item strong {
+  color: #f0cf7b;
+}
+
+.hud-btn {
+  padding: 4px 10px;
+  font-size: 0.8rem;
+}
+
+#pause-overlay,
+#lose-overlay {
+  position: absolute;
+  inset: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at center, rgba(14, 41, 59, 0.6) 0%, rgba(9, 21, 33, 0.86) 100%);
+  border-radius: 6px;
+  opacity: 1;
+  transition: opacity 0.25s ease, visibility 0.25s ease;
+  z-index: 12;
+}
+
+#pause-overlay.hidden,
+#lose-overlay.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}

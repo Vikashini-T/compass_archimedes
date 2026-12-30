@@ -102,15 +102,60 @@
 
   const LEVEL_TARGETS = { 1: 4, 2: 6, 3: 8 };
 
+  function setupLevel(level) {
+    if (!entities || !window.GameEntities) return;
+    const target = LEVEL_TARGETS[level] || 4;
+    entities.parcels = [];
+    entities.spawnTimer = 0;
+    entities.frictionTimer = 0;
+    entities.selectedRigIndex = 0;
+
+    if (level === 1) {
+      // Beginner-friendly Level 1: 1 rig, 1 screw-pump, 1 upper cistern, calm waters
+      const rig = new window.GameEntities.AzimuthRig(480, 395, 40, "RIG I");
+      rig.selected = true;
+      const pump = new window.GameEntities.ScrewPump(480, 265, 130, -Math.PI / 2.4);
+      rig.connectPump(pump);
+
+      entities.rigs = [rig];
+      entities.pumps = [pump];
+      entities.platforms = [new window.GameEntities.Platform(360, 325, 240, 22)];
+      entities.cisterns = [new window.GameEntities.UpperCistern(415, 84, 130, 54, target)];
+      entities.frictionZones = [];
+    } else {
+      // Multi-rig & alternating friction for Levels 2 and 3
+      const rig1 = new window.GameEntities.AzimuthRig(280, 395, 38, "RIG I");
+      const rig2 = new window.GameEntities.AzimuthRig(680, 395, 38, "RIG II");
+      rig1.selected = true;
+      const pump1 = new window.GameEntities.ScrewPump(305, 270, 125, -Math.PI / 6);
+      const pump2 = new window.GameEntities.ScrewPump(655, 270, 125, Math.PI / 6);
+      rig1.connectPump(pump1);
+      rig2.connectPump(pump2);
+
+      entities.rigs = [rig1, rig2];
+      entities.pumps = [pump1, pump2];
+      entities.platforms = [
+        new window.GameEntities.Platform(110, 310, 200, 22),
+        new window.GameEntities.Platform(650, 310, 200, 22),
+        new window.GameEntities.Platform(350, 380, 260, 24),
+      ];
+      entities.cisterns = [
+        new window.GameEntities.UpperCistern(160, 84, 130, 54, target),
+        new window.GameEntities.UpperCistern(670, 84, 130, 54, target),
+      ];
+      entities.frictionZones = [
+        new window.GameEntities.FrictionZone(200, 210, 200, 135, "ZERO FRICTION", "zero"),
+        new window.GameEntities.FrictionZone(560, 210, 200, 135, "HIGH FRICTION", "high"),
+      ];
+      entities.leftIsZero = true;
+      applyFrictionState();
+    }
+  }
+
   function startGame(level = 1) {
     currentLevel = level;
     gameState = "playing";
-    const target = LEVEL_TARGETS[level] || 4;
-    if (entities) {
-      entities.parcels = [];
-      entities.spawnTimer = 0;
-      entities.cisterns.forEach((c) => c.setTarget(target));
-    }
+    setupLevel(level);
     if (menuOverlay) {
       menuOverlay.classList.add("hidden");
     }
@@ -228,8 +273,12 @@
         entities.spawnTimer += dt;
         if (entities.spawnTimer >= 1.5 && entities.parcels.length < 12) {
           entities.spawnTimer = 0;
-          const spawnLeft = Math.random() < 0.5;
-          const sx = spawnLeft ? 250 : 710;
+          const sx =
+            currentLevel === 1
+              ? 480
+              : Math.random() < 0.5
+              ? 250
+              : 710;
           entities.parcels.push(new window.GameEntities.WaterParcel(sx, 295, 0, 20));
         }
       }
@@ -281,10 +330,20 @@
     ctx.fillText(subtitle, LOGICAL_WIDTH / 2, 82);
 
     if (gameState === "playing" && entities) {
-      const remaining = Math.max(0, entities.frictionInterval - entities.frictionTimer).toFixed(1);
-      ctx.fillStyle = "#f0cf7b";
-      ctx.font = "bold 11px Georgia, serif";
-      ctx.fillText(`Friction Shift: ${remaining}s`, LOGICAL_WIDTH / 2, 102);
+      if (currentLevel === 1) {
+        ctx.fillStyle = "#f0cf7b";
+        ctx.font = "italic 12px Georgia, serif";
+        ctx.fillText(
+          "Tip: Drag the needle or press A / D (← / →) to point RIGHT and lift water into the cistern.",
+          LOGICAL_WIDTH / 2,
+          LOGICAL_HEIGHT - 42
+        );
+      } else {
+        const remaining = Math.max(0, entities.frictionInterval - entities.frictionTimer).toFixed(1);
+        ctx.fillStyle = "#f0cf7b";
+        ctx.font = "bold 11px Georgia, serif";
+        ctx.fillText(`Friction Shift: ${remaining}s`, LOGICAL_WIDTH / 2, 102);
+      }
     }
     ctx.restore();
   }

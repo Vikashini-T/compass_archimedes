@@ -34,3 +34,197 @@ body {
   border-radius: 6px;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 0 0 1px #d4af37;
 }
+
+#game-container {
+  position: relative;
+}
+
+#menu-overlay {
+  position: absolute;
+  inset: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at center, rgba(14, 41, 59, 0.72) 0%, rgba(9, 21, 33, 0.9) 100%);
+  backdrop-filter: blur(3px);
+  border-radius: 6px;
+  opacity: 1;
+  transition: opacity 0.35s ease, visibility 0.35s ease;
+  z-index: 10;
+}
+
+#menu-overlay.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.menu-screen {
+  width: min(460px, 90%);
+  padding: 28px 32px;
+  text-align: center;
+  background: linear-gradient(180deg, rgba(21, 61, 86, 0.92) 0%, rgba(14, 41, 59, 0.96) 100%);
+  border: 2px solid #c89b3c;
+  border-radius: 8px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), inset 0 0 0 1px rgba(240, 207, 123, 0.25);
+  opacity: 0;
+  transform: translateY(10px) scale(0.98);
+  transition: opacity 0.28s ease, transform 0.28s ease;
+}
+
+.menu-screen.active {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.compass-emblem {
+  width: 96px;
+  height: 96px;
+  margin: 0 auto 12px;
+}
+
+.compass-svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
+}
+
+.compass-ring {
+  fill: rgba(14, 41, 59, 0.85);
+  stroke: #c89b3c;
+  stroke-width: 2.5;
+}
+
+.compass-inner-ring {
+  fill: none;
+  stroke: rgba(240, 207, 123, 0.4);
+  stroke-width: 1;
+}
+
+.compass-cardinal {
+  fill: #efe2c6;
+  font-size: 10px;
+  font-weight: bold;
+  text-anchor: middle;
+}
+
+.compass-needle {
+  transform-origin: 60px 60px;
+  animation: needle-sway 4s ease-in-out infinite;
+}
+
+.needle-north {
+  fill: #e76f51;
+}
+
+.needle-south {
+  fill: #94a3b8;
+}
+
+.needle-cap {
+  fill: #f0cf7b;
+}
+
+@keyframes needle-sway {
+  0%, 100% {
+    transform: rotate(-14deg);
+  }
+  50% {
+    transform: rotate(18deg);
+  }
+}
+
+.game-title {
+  font-size: 2rem;
+  letter-spacing: 0.04em;
+  color: #efe2c6;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+  margin-bottom: 4px;
+}
+
+.game-subtitle {
+  font-style: italic;
+  font-size: 0.95rem;
+  color: #dcc59a;
+  margin-bottom: 22px;
+}
+
+.menu-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.nautical-btn {
+  padding: 11px 18px;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #efe2c6;
+  background: linear-gradient(180deg, #1c5270 0%, #13384e 100%);
+  border: 1.5px solid #c89b3c;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.nautical-btn:hover {
+  transform: translateY(-1px);
+  background: linear-gradient(180deg, #236488 0%, #184763 100%);
+  box-shadow: 0 4px 12px rgba(200, 155, 60, 0.28);
+}
+
+.nautical-btn:active {
+  transform: translateY(0);
+}
+
+.nautical-btn.primary {
+  color: #1e140a;
+  background: linear-gradient(180deg, #f0cf7b 0%, #c89b3c 100%);
+  border-color: #f4e8d1;
+}
+
+.nautical-btn.primary:hover {
+  background: linear-gradient(180deg, #f6dc97 0%, #d4a84a 100%);
+}
+
+.panel-title {
+  font-size: 1.45rem;
+  color: #f0cf7b;
+  margin-bottom: 14px;
+}
+
+.panel-body {
+  text-align: left;
+  font-size: 0.94rem;
+  line-height: 1.5;
+  color: #efe2c6;
+  margin-bottom: 20px;
+}
+
+.panel-body ul {
+  margin-top: 10px;
+  padding-left: 18px;
+}
+
+.panel-body li + li {
+  margin-top: 6px;
+}
+
+.level-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.level-btn {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.level-btn small {
+  font-weight: 400;
+  color: #dcc59a;
+}

@@ -12,8 +12,65 @@
   const LOGICAL_WIDTH = 960;
   const LOGICAL_HEIGHT = 600;
 
+  const menuOverlay = document.getElementById("menu-overlay");
+  const screens = {
+    main: document.getElementById("screen-main"),
+    instructions: document.getElementById("screen-instructions"),
+    levels: document.getElementById("screen-levels"),
+  };
+
+  let gameState = "menu";
+  let currentLevel = 1;
   let lastTimestamp = 0;
   let elapsedTime = 0;
+
+  function showScreen(name) {
+    Object.entries(screens).forEach(([key, el]) => {
+      if (!el) return;
+      if (key === name) {
+        el.hidden = false;
+        requestAnimationFrame(() => el.classList.add("active"));
+      } else {
+        el.classList.remove("active");
+        el.hidden = true;
+      }
+    });
+  }
+
+  function startGame(level = 1) {
+    currentLevel = level;
+    gameState = "playing";
+    if (menuOverlay) {
+      menuOverlay.classList.add("hidden");
+    }
+  }
+
+  function returnToMenu() {
+    gameState = "menu";
+    if (menuOverlay) {
+      menuOverlay.classList.remove("hidden");
+    }
+    showScreen("main");
+  }
+
+  document.getElementById("btn-play")?.addEventListener("click", () => startGame(currentLevel));
+  document.getElementById("btn-instructions")?.addEventListener("click", () => showScreen("instructions"));
+  document.getElementById("btn-levels")?.addEventListener("click", () => showScreen("levels"));
+  document.getElementById("btn-back-instructions")?.addEventListener("click", () => showScreen("main"));
+  document.getElementById("btn-back-levels")?.addEventListener("click", () => showScreen("main"));
+
+  document.querySelectorAll(".level-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const level = Number(btn.getAttribute("data-level")) || 1;
+      startGame(level);
+    });
+  });
+
+  window.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && gameState === "playing") {
+      returnToMenu();
+    }
+  });
 
   function update(dt) {
     elapsedTime += dt;
@@ -35,7 +92,11 @@
 
     ctx.fillStyle = "rgba(239, 226, 198, 0.75)";
     ctx.font = "italic 13px Georgia, serif";
-    ctx.fillText("Cartographer's Hydrostatic Sea-Chart", LOGICAL_WIDTH / 2, 82);
+    const subtitle =
+      gameState === "playing"
+        ? `Chart ${currentLevel} — Press Esc for Menu`
+        : "Cartographer's Hydrostatic Sea-Chart";
+    ctx.fillText(subtitle, LOGICAL_WIDTH / 2, 82);
     ctx.restore();
   }
 

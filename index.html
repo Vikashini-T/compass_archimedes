@@ -13,6 +13,67 @@
     <canvas id="game-canvas" width="960" height="600" aria-label="Compass Archimedes Game Canvas">
       Your browser does not support the HTML5 Canvas element.
     </canvas>
+
+    <div id="menu-overlay" aria-live="polite">
+      <section id="screen-main" class="menu-screen active">
+        <div class="compass-emblem" aria-hidden="true">
+          <svg viewBox="0 0 120 120" class="compass-svg">
+            <circle cx="60" cy="60" r="54" class="compass-ring" />
+            <circle cx="60" cy="60" r="46" class="compass-inner-ring" />
+            <text x="60" y="16" class="compass-cardinal">N</text>
+            <text x="106" y="64" class="compass-cardinal">E</text>
+            <text x="60" y="112" class="compass-cardinal">S</text>
+            <text x="14" y="64" class="compass-cardinal">W</text>
+            <g class="compass-needle">
+              <polygon points="60,20 66,60 54,60" class="needle-north" />
+              <polygon points="60,100 66,60 54,60" class="needle-south" />
+              <circle cx="60" cy="60" r="5" class="needle-cap" />
+            </g>
+          </svg>
+        </div>
+
+        <h1 class="game-title">Compass Archimedes</h1>
+        <p class="game-subtitle">Cartographer's Hydrostatic Sea-Chart</p>
+
+        <nav class="menu-actions" aria-label="Main Menu">
+          <button id="btn-play" class="nautical-btn primary" type="button">Play</button>
+          <button id="btn-instructions" class="nautical-btn" type="button">Instructions</button>
+          <button id="btn-levels" class="nautical-btn" type="button">Level Selection</button>
+        </nav>
+      </section>
+
+      <section id="screen-instructions" class="menu-screen" hidden>
+        <h2 class="panel-title">Instructions</h2>
+        <div class="panel-body">
+          <p>Guide water from the upper cisterns through the carved channels to balance the sea-chart mechanisms.</p>
+          <ul>
+            <li>Inspect the water channels and wooden platforms across the chart.</li>
+            <li>Adjust valves and redirect flow to reach target basins.</li>
+            <li>Press <strong>Esc</strong> at any time during play to return to the menu.</li>
+          </ul>
+        </div>
+        <button id="btn-back-instructions" class="nautical-btn" type="button">Back to Menu</button>
+      </section>
+
+      <section id="screen-levels" class="menu-screen" hidden>
+        <h2 class="panel-title">Level Selection</h2>
+        <div class="level-grid">
+          <button class="nautical-btn level-btn" data-level="1" type="button">
+            <span>I. Calm Harbor</span>
+            <small>Tutorial Chart</small>
+          </button>
+          <button class="nautical-btn level-btn" data-level="2" type="button">
+            <span>II. Twin Cisterns</span>
+            <small>Split Channels</small>
+          </button>
+          <button class="nautical-btn level-btn" data-level="3" type="button">
+            <span>III. Sunken Aqueduct</span>
+            <small>Master Chart</small>
+          </button>
+        </div>
+        <button id="btn-back-levels" class="nautical-btn" type="button">Back to Menu</button>
+      </section>
+    </div>
   </main>
 </body>
 </html>

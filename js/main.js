@@ -24,6 +24,21 @@
   let lastTimestamp = 0;
   let elapsedTime = 0;
 
+  const entities = window.GameEntities
+    ? {
+        rig: new window.GameEntities.AzimuthRig(480, 325, 42),
+        pumps: [
+          new window.GameEntities.ScrewPump(305, 270, 125, -Math.PI / 6),
+          new window.GameEntities.ScrewPump(655, 270, 125, Math.PI / 6),
+        ],
+        parcels: [
+          new window.GameEntities.WaterParcel(225, 165, 0, 52),
+          new window.GameEntities.WaterParcel(735, 220, 0, 52),
+          new window.GameEntities.WaterParcel(480, 260, 0, 48),
+        ],
+      }
+    : null;
+
   function showScreen(name) {
     Object.entries(screens).forEach(([key, el]) => {
       if (!el) return;
@@ -70,10 +85,32 @@
     if (event.key === "Escape" && gameState === "playing") {
       returnToMenu();
     }
+    if (gameState === "playing" && entities?.rig) {
+      if (event.key === "ArrowLeft" || event.key === "a" || event.key === "A") {
+        entities.rig.rotateBy(-0.15);
+      } else if (event.key === "ArrowRight" || event.key === "d" || event.key === "D") {
+        entities.rig.rotateBy(0.15);
+      }
+    }
+  });
+
+  canvas.addEventListener("mousemove", (event) => {
+    if (gameState !== "playing" || !entities?.rig) return;
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = LOGICAL_WIDTH / rect.width;
+    const scaleY = LOGICAL_HEIGHT / rect.height;
+    const mx = (event.clientX - rect.left) * scaleX;
+    const my = (event.clientY - rect.top) * scaleY;
+    entities.rig.aimAt(mx, my);
   });
 
   function update(dt) {
     elapsedTime += dt;
+    if (entities) {
+      entities.rig.update(dt);
+      entities.pumps.forEach((pump) => pump.update(dt));
+      entities.parcels.forEach((parcel) => parcel.update(dt));
+    }
   }
 
   function render() {
@@ -81,6 +118,12 @@
 
     if (window.SeaChartEnvironment) {
       window.SeaChartEnvironment.render(ctx, LOGICAL_WIDTH, LOGICAL_HEIGHT, elapsedTime);
+    }
+
+    if (entities) {
+      entities.pumps.forEach((pump) => pump.draw(ctx));
+      entities.parcels.forEach((parcel) => parcel.draw(ctx));
+      entities.rig.draw(ctx);
     }
 
     // Chart title banner

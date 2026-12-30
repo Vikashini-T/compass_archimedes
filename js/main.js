@@ -27,7 +27,8 @@
   const entities = window.GameEntities
     ? {
         rigs: [
-          new window.GameEntities.AzimuthRig(480, 325, 42, "RIG I"),
+          new window.GameEntities.AzimuthRig(280, 395, 38, "RIG I"),
+          new window.GameEntities.AzimuthRig(680, 395, 38, "RIG II"),
         ],
         selectedRigIndex: 0,
         pumps: [
@@ -48,9 +49,10 @@
       }
     : null;
 
-  if (entities && entities.rigs[0]) {
+  if (entities && entities.rigs.length >= 2) {
     entities.rigs[0].selected = true;
-    entities.pumps.forEach((pump) => entities.rigs[0].connectPump(pump));
+    entities.rigs[0].connectPump(entities.pumps[0]);
+    entities.rigs[1].connectPump(entities.pumps[1]);
   }
 
   let isDraggingRig = false;

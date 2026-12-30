@@ -64,6 +64,21 @@
     }
 
     draw(ctx, time = 0) {
+      // Draw connection lines to linked screw-pumps
+      for (const pump of this.connectedPumps) {
+        ctx.save();
+        ctx.strokeStyle = this.selected
+          ? "rgba(86, 207, 225, 0.55)"
+          : "rgba(200, 155, 60, 0.35)";
+        ctx.lineWidth = this.selected ? 2.5 : 1.5;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(this.x, this.y);
+        ctx.lineTo(pump.x, pump.y);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       ctx.save();
       ctx.translate(this.x, this.y);
 
